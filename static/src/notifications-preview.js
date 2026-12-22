@@ -1,19 +1,9 @@
-import { t, getCurrentLocale } from '/src/i18n.js';
+import { t } from '/src/i18n.js';
+import './components/mb-notification.js';
 
 let rendering = false;
 let activeTab = 'all';
 let currentNotifications = [];
-
-const reasonKeys = {
-  like: 'notification.reason.like',
-  repost: 'notification.reason.repost',
-  reply: 'notification.reason.reply',
-  quote: 'notification.reason.quote',
-  mention: 'notification.reason.mention',
-  follow: 'notification.reason.follow',
-};
-
-import './components/mb-notification.js';
 
 function createActorRow(notification, post, grouped = []) {
   const item = document.createElement('mb-notification');
@@ -30,7 +20,7 @@ function buildEntries(notifications) {
   notifications.forEach((notification) => {
     const isReaction = notification.reason === 'like' || notification.reason === 'repost';
     const key = isReaction && notification.targetPostUri
-      ? notification.reason + ':' + notification.targetPostUri
+      ? `${notification.reason}:${notification.targetPostUri}`
       : null;
 
     if (key) {
@@ -44,6 +34,7 @@ function buildEntries(notifications) {
       entries.push({ notification, post: notification.post || null, grouped: [] });
     }
   });
+
   return entries;
 }
 
@@ -70,6 +61,7 @@ function renderNotifications(notifications = currentNotifications) {
         list.appendChild(createActorRow(notification, post, grouped));
       });
     }
+
     container.replaceChildren(list);
     container.dataset.notificationPreview = 'ready';
   } finally {
@@ -81,7 +73,6 @@ function setup() {
   const container = document.getElementById('notifications');
   if (!container) return;
 
-  // Let Material Web own tab selection, keyboard interaction and indicator rendering.
   const tabs = document.getElementById('notificationsTabs');
   tabs?.addEventListener('change', () => {
     activeTab = tabs.activeTab?.dataset.notificationTab || 'all';

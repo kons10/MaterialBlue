@@ -1,14 +1,7 @@
 /**
  * mb-notification - MaterialBlue Notification Web Component
  *
- * Renders notification metadata and delegates target-post rendering to mb-post.
- * Uses Light DOM so themes, userscripts, and browser extensions can customize it.
- *
- * Usage:
- *   const element = document.createElement('mb-notification');
- *   element.notification = notificationView;
- *   element.post = targetPostView;
- *   element.groupedNotifications = groupedNotifications;
+ * Light DOM renderer delegating target post display to mb-post.
  */
 
 import { t, formatRelativeTime, formatCompactNumber } from '../i18n.js';
@@ -70,7 +63,9 @@ export class MbNotification extends HTMLElement {
   }
   get client() { return this._client; }
 
-  connectedCallback() { this.render(); }
+  connectedCallback() {
+    this.render();
+  }
 
   render() {
     if (!this.isConnected || !this._notification) return;
@@ -81,6 +76,7 @@ export class MbNotification extends HTMLElement {
       : [notification];
     const reason = notification.reason || 'unknown';
     const reasonInfo = REASONS[reason];
+
     const article = document.createElement('article');
     article.className = 'mb-notification-item';
 
@@ -88,7 +84,7 @@ export class MbNotification extends HTMLElement {
     header.className = 'mb-notification-activity';
 
     const icon = document.createElement('md-icon');
-    icon.className = 'mb-notification-activity-icon mb-notification-' + reason;
+    icon.className = `mb-notification-activity-icon mb-notification-${reason}`;
     icon.textContent = reasonInfo?.icon || 'notifications';
     icon.setAttribute('aria-hidden', 'true');
     header.appendChild(icon);
@@ -100,10 +96,14 @@ export class MbNotification extends HTMLElement {
 
     const description = document.createElement('div');
     description.className = 'mb-notification-description';
+
     const names = actors.slice(0, 2).map(getActorName);
     const name = document.createElement('span');
     name.className = 'mb-notification-names';
-    name.textContent = names.join('、') + (actors.length > 2 ? ' ほか' + (actors.length - 2) + '人' : '');
+    const extraCount = actors.length - 2;
+    name.textContent = extraCount > 0
+      ? `${names.join(', ')} +${extraCount}`
+      : names.join(', ');
     description.appendChild(name);
 
     const action = document.createElement('span');
@@ -117,9 +117,10 @@ export class MbNotification extends HTMLElement {
       const time = document.createElement('time');
       time.className = 'mb-notification-time';
       time.dateTime = timestamp;
-      time.textContent = ' · ' + formatRelativeTime(timestamp);
+      time.textContent = ` · ${formatRelativeTime(timestamp)}`;
       description.appendChild(time);
     }
+
     header.appendChild(description);
     article.appendChild(header);
 
