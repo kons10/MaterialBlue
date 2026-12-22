@@ -115,6 +115,21 @@
       <footer>
         <p class="footer-copy md-typescale-body-small" data-i18n="footer.copyright">© 2026 Built with Hugo & MWC</p>
       </footer>
+
+      <nav id="bottomNav" class="bottom-nav" aria-label="Mobile navigation">
+        <a href="/login/" class="bottom-nav-item" data-nav-item="login" data-i18n-aria="navigation.login" aria-label="Login">
+          <md-icon aria-hidden="true">login</md-icon>
+        </a>
+        <a href="/home/" class="bottom-nav-item" data-nav-item="timeline" data-i18n-aria="navigation.home" aria-label="Home">
+          <md-icon aria-hidden="true">home</md-icon>
+        </a>
+        <a href="/notifications/" class="bottom-nav-item" data-nav-item="notifications" data-i18n-aria="navigation.notifications" aria-label="Notifications">
+          <md-icon aria-hidden="true">notifications</md-icon>
+        </a>
+        <a href="/settings/" class="bottom-nav-item" data-nav-item="settings" data-i18n-aria="navigation.settings" aria-label="Settings">
+          <md-icon aria-hidden="true">settings</md-icon>
+        </a>
+      </nav>
     </div>
   </div>
 
@@ -174,9 +189,9 @@
         }
       });
 
-      document.querySelectorAll('.sidebar-nav md-text-button').forEach((link) => {
+      document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((link) => {
         link.addEventListener('click', () => {
-          document.querySelectorAll('.sidebar-nav md-text-button').forEach((other) => other.classList.remove('active'));
+          document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((other) => other.classList.remove('active'));
           link.classList.add('active');
           if (compactQuery.matches) closeSidebar();
         });

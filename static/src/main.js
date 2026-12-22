@@ -130,28 +130,23 @@ function showCard(activeCardId) {
 
 function syncSidebarByAuthState() {
   const loggedIn = client.isLoggedIn;
-  const loginNav = document.querySelector('[data-nav-item="login"]');
-  const timelineNav = document.querySelector('[data-nav-item="timeline"]');
-  const notificationsNav = document.querySelector('[data-nav-item="notifications"]');
-  const settingsNav = document.querySelector('[data-nav-item="settings"]');
 
-  if (loginNav) {
-    loginNav.style.display = loggedIn ? 'none' : 'flex';
-    loginNav.setAttribute('aria-disabled', String(loggedIn));
-  }
-  [timelineNav, notificationsNav].forEach((navItem) => {
-    if (!navItem) return;
+  document.querySelectorAll('[data-nav-item="login"]').forEach((navItem) => {
+    navItem.style.display = loggedIn ? 'none' : 'flex';
+    navItem.setAttribute('aria-disabled', String(loggedIn));
+  });
+  document.querySelectorAll('[data-nav-item="timeline"], [data-nav-item="notifications"]').forEach((navItem) => {
     navItem.style.display = loggedIn ? 'flex' : 'none';
     navItem.setAttribute('aria-disabled', String(!loggedIn));
   });
-  if (settingsNav) {
-    settingsNav.style.display = 'flex';
-    settingsNav.setAttribute('aria-disabled', 'false');
-  }
+  document.querySelectorAll('[data-nav-item="settings"]').forEach((navItem) => {
+    navItem.style.display = 'flex';
+    navItem.setAttribute('aria-disabled', 'false');
+  });
 }
 
 function setActiveSidebarItem(key) {
-  document.querySelectorAll('.sidebar-nav md-text-button').forEach((link) => {
+  document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((link) => {
     link.classList.toggle('active', link.dataset.navItem === key);
   });
 }
@@ -364,17 +359,16 @@ async function loadTimeline(force = false, append = false) {
 }
 
 function updateNotificationBadge(count) {
-  const navItem = document.querySelector('[data-nav-item="notifications"]');
-  if (!navItem) return;
+  document.querySelectorAll('[data-nav-item="notifications"]').forEach((navItem) => {
+    const existing = navItem.querySelector('.notification-badge');
+    if (existing) existing.remove();
+    if (!count || count <= 0) return;
 
-  const existing = navItem.querySelector('.notification-badge');
-  if (existing) existing.remove();
-  if (!count || count <= 0) return;
-
-  const badge = document.createElement('span');
-  badge.className = 'notification-badge';
-  badge.textContent = count > 99 ? '99+' : String(count);
-  navItem.appendChild(badge);
+    const badge = document.createElement('span');
+    badge.className = 'notification-badge';
+    badge.textContent = count > 99 ? '99+' : String(count);
+    navItem.appendChild(badge);
+  });
 }
 
 async function loadNotifications() {
@@ -410,7 +404,17 @@ async function loadNotifications() {
     window.dispatchEvent(
       new CustomEvent('materialblue:notifications', { detail: { notifications } }),
     );
-    updateNotificationBadge(notifications.filter((n) => !n.isRead).length);
+
+    // Automatically mark notifications as seen when opening the notifications view.
+    const hasUnread = notifications.some((n) => !n.isRead);
+    if (hasUnread) {
+      updateNotificationBadge(0);
+      client.markNotificationsSeen().catch((err) => {
+        console.warn('Auto mark-seen failed:', err);
+      });
+    } else {
+      updateNotificationBadge(0);
+    }
   } catch (err) {
     console.error('Notifications load error:', err);
     showError('errors.fetchFailed');
@@ -463,7 +467,7 @@ function updateImagePreview() {
 function bindEvents() {
   window.addEventListener('popstate', initializeView);
 
-  document.querySelectorAll('.sidebar-nav md-text-button').forEach((link) => {
+  document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((link) => {
     link.addEventListener('click', (event) => {
       if (!shouldHandleClientNavigation(event)) return;
       const href = link.getAttribute('href');
@@ -523,7 +527,7 @@ function bindEvents() {
     elements.notificationsSeenBtn.disabled = true;
     try {
       await client.markNotificationsSeen();
-      await loadNotifications();
+      updateNotificationBadge(0);
       showSuccess('notifications.markedAsSeen');
     } catch {
       showError('errors.fetchFailed');
