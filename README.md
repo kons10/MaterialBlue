@@ -2,27 +2,28 @@
 
 [English] | [日本語](README-ja.md)
 
-# Static Bluesky Client
+# MaterialBlue
 
-A static Bluesky client built with [Material Design](https://material.io)
+A static Bluesky client built with [Hugo](https://gohugo.io/) and [Material Web](https://github.com/material-components/material-web).
 
 ## Features
 
-- **Login** — Sign in with your Bluesky handle and app password
-- **Timeline** — Fetch and display your home timeline
-- **Post** — Create text posts
-- **Image upload** — Attach up to 4 images per post
-- **Session persistence** — Login state is saved via cookies so you stay logged in on reload
-- **Responsive UI** — Built with Material Design 3 components
+- **Login** — Sign in with your Bluesky handle, app password, and PDS
+- **Timeline** — View your home timeline and threads
+- **Post** — Create posts with optional image attachments
+- **Notifications** — Check and manage notifications
+- **Responsive UI** — Designed with Material Design 3 components for desktop and mobile
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Static site generator | [Hugo](https://gohugo.io/) v0.140.0+ |
-| UI components | [@material/web](https://github.com/material-components/material-web) (via esm.sh) |
-| Bluesky API | [@atproto/api](https://www.npmjs.com/package/@atproto/api) v0.20.5 (via esm.sh) |
-| Fonts | Google Fonts — Roboto, Material Symbols Outlined |
+| Static site generator | [Hugo](https://gohugo.io/) v0.140.0+ (extended) |
+| UI components | [@material/web](https://github.com/material-components/material-web) (via `esm.sh`) |
+| Bluesky / AT Protocol | Official and community SDKs (via `esm.sh`) |
+| Fonts & icons | Google Fonts — Roboto / Google Sans, Material Symbols Outlined |
+
+> Exact package versions and imports are defined in `layouts/_default/baseof.html` (`importmap`).
 
 ## Getting Started
 
@@ -30,16 +31,11 @@ A static Bluesky client built with [Material Design](https://material.io)
 
 - Hugo extended v0.140.0 or later
 
-### Installation
-
-```bash
-git clone https://github.com/kons10/materialblue.git
-cd repo-name
-```
-
 ### Local development
 
 ```bash
+git clone https://github.com/kons10/materialblue.git
+cd materialblue
 hugo server
 ```
 
@@ -51,28 +47,33 @@ Open `http://localhost:1313` in your browser.
 hugo
 ```
 
-The output is generated in the `public/` directory.
+The static output is generated in `public/`.
 
 ## Deployment
 
-This project is designed for static hosting (e.g. GitHub Pages, Cloudflare Pages, Netlify).
+Designed for static hosting such as GitHub Pages, Cloudflare Pages, or Netlify.
 
-Before deploying, update `baseURL` in `hugo.yaml` to match your actual URL:
+Set `baseURL` in `hugo.yaml` to match your site URL:
 
 ```yaml
 baseURL: 'https://example.com/'
 ```
-This application must be placed in the `/` directory directly under the domain. Otherwise, it may not function correctly.
+
+This application must be hosted at the domain root (`/`) to work properly.
 
 ## Usage
 
 1. Open the app in your browser
-2. Enter your Bluesky **handle** (e.g. `user.bsky.social`) and an **app password** and your *PDS*
-   - App passwords can be created at: **Bluesky Settings → Privacy and Security → App Passwords**
-3. Click **Login**
-4. Your timeline will load automatically
+2. Enter your **handle** (e.g. `user.bsky.social`), **app password**, and **PDS**
+   - You can issue app passwords in **Bluesky Settings → Privacy and Security → App Passwords**
+3. Sign in to load your timeline
 
-> **Note:** Your credentials are never sent anywhere other than your server. Session tokens are stored in browser cookies only.
+> **Privacy:** Your credentials are sent only to your chosen PDS. Session state is stored locally in your browser.
+
+## Documentation
+
+- Engineering guidelines: [AGENTS.md](AGENTS.md)
+- Design notes & roadmaps: `.docs/`
 
 ## License
 
