@@ -20,11 +20,26 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/components-responsive.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "@atproto/lex": "https://esm.sh/@atproto/lex@0.8.3?bundle",
+        "@atproto/lex-password-session": "https://esm.sh/@atproto/lex-password-session@0.4.1?bundle&external=@atproto/lex",
+        "@bsky/sdk": "https://esm.sh/@bsky/sdk@1.8.0?bundle&external=@atproto/lex",
+        "@bsky/sdk/lexicons": "https://esm.sh/@bsky/sdk@1.8.0/lexicons?bundle&external=@atproto/lex",
+        "@bsky/sdk/richtext": "https://esm.sh/@bsky/sdk@1.8.0/richtext?bundle&external=@atproto/lex",
+        "@bsky/sdk/moderation": "https://esm.sh/@bsky/sdk@1.8.0/moderation?bundle&external=@atproto/lex",
+        "@bsky/sdk/utils": "https://esm.sh/@bsky/sdk@1.8.0/utils?bundle&external=@atproto/lex"
+      }
+    }
+  </script>
+
   <script nomodule>
     window.alert('Error: ESM not available. Please update to an ESM-compatible browser.');
   </script>
   <!-- 1. Web Componentsのポリフィル（shadydom, custom-elementsなど） -->
-<script src="https://cdn.jsdelivr.net/npm/@webcomponents/webcomponentsjs@2/webcomponents-loader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@webcomponents/webcomponentsjs@2/webcomponents-loader.js"></script>
 
   <!-- 2. Lit用ポリフィルサポート（これがないとLitのレンダリングが壊れる） -->
   <script type="module">
@@ -47,9 +62,6 @@
       <md-linear-progress class="startup-splash-progress" indeterminate></md-linear-progress>
     </div>
   </div>
-  <!-- Issue 2 fix: Hide splash when JavaScript is disabled -->
-  <noscript>
-    </noscript>
 
   <div class="app-shell">
     <aside id="sidebar" class="sidebar" aria-label="Sidebar">
@@ -103,12 +115,33 @@
       <footer>
         <p class="footer-copy md-typescale-body-small" data-i18n="footer.copyright">© 2026 Built with Hugo & MWC</p>
       </footer>
+
+      <nav id="bottomNav" class="bottom-nav" aria-label="Mobile navigation">
+        <a href="/login/" class="bottom-nav-item" data-nav-item="login" data-i18n-aria="navigation.login" aria-label="Login">
+          <md-icon aria-hidden="true">login</md-icon>
+        </a>
+        <a href="/home/" class="bottom-nav-item" data-nav-item="timeline" data-i18n-aria="navigation.home" aria-label="Home">
+          <md-icon aria-hidden="true">home</md-icon>
+        </a>
+        <a href="/notifications/" class="bottom-nav-item" data-nav-item="notifications" data-i18n-aria="navigation.notifications" aria-label="Notifications">
+          <md-icon aria-hidden="true">notifications</md-icon>
+        </a>
+        <a href="/settings/" class="bottom-nav-item" data-nav-item="settings" data-i18n-aria="navigation.settings" aria-label="Settings">
+          <md-icon aria-hidden="true">settings</md-icon>
+        </a>
+      </nav>
     </div>
   </div>
 
   <script>
     (() => {
       const splash = document.getElementById('startupSplash');
+      const handleReducedMotion = () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          splash?.remove();
+        }
+      };
+
       const hideSplash = () => {
         if (!splash) return;
         window.setTimeout(() => {
@@ -126,21 +159,12 @@
 
       splash?.addEventListener('transitionend', () => splash.remove(), { once: true });
 
-      // Issue 1 fix: Handle reduced motion - remove immediately if transitions are disabled
-      const handleReducedMotion = () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          splash?.remove();
-        }
-      };
-
-      // Issue 3 fix: Fallback timeout - apply immediately without re-delaying
       window.setTimeout(() => {
         if (!splash || splash.classList.contains('is-hidden')) return;
         splash.classList.add('is-hidden');
         splash.setAttribute('aria-hidden', 'true');
         handleReducedMotion();
       }, 10000);
-
 
       const btn = document.getElementById('sidebarToggle');
       const scrim = document.getElementById('sidebarScrim');
@@ -165,9 +189,9 @@
         }
       });
 
-      document.querySelectorAll('.sidebar-nav md-text-button').forEach((link) => {
+      document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((link) => {
         link.addEventListener('click', () => {
-          document.querySelectorAll('.sidebar-nav md-text-button').forEach((other) => other.classList.remove('active'));
+          document.querySelectorAll('.sidebar-nav md-text-button, .bottom-nav-item').forEach((other) => other.classList.remove('active'));
           link.classList.add('active');
           if (compactQuery.matches) closeSidebar();
         });

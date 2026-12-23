@@ -224,7 +224,6 @@
   word-break: break-word;
 }
 
-/* Component-width responsive behavior. */
 @container (max-width: 520px) {
   .settings-item {
     padding-block: 12px;
@@ -255,7 +254,6 @@
     padding-inline: 12px;
   }
 }
-
 
 /* Notifications — single renderer, hybrid Bluesky / Material You layout */
 .notification-preview-list { display: flex; flex-direction: column; min-width: 0; }
@@ -301,7 +299,6 @@
   .notification-preview-item { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 12px; }
 }
 
-
 .notification-post-unavailable {
   align-self: center;
   padding: 12px 14px;
@@ -310,8 +307,6 @@
   border-radius: 12px;
 }
 
-
-/* Keep notification metadata and post content in separate, predictable columns. */
 .notification-preview-item {
   align-items: start;
 }
@@ -337,8 +332,6 @@
   box-sizing: border-box;
 }
 
-
-/* Contain the notification's own post text separately from its target post. */
 .notification-preview-reply-card {
   display: block;
   width: 100%;
@@ -361,7 +354,6 @@
   max-width: 100%;
   box-sizing: border-box;
 }
-
 
 /* Bluesky-inspired notifications feed */
 .notifications-card {
@@ -617,6 +609,15 @@ mb-post {
   min-width: 0;
 }
 
+.mb-post-facet-link {
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+}
+
+.mb-post-facet-link:hover {
+  text-decoration: underline;
+}
+
 .mb-post-embed {
   min-width: 0;
   max-width: 100%;
@@ -673,16 +674,6 @@ mb-post {
 
 .mb-post-actions {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-/* mb-post action buttons: Material Web owns its internal focus ring and ripple. */
-.mb-post-actions {
-  display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 4px;
@@ -690,6 +681,8 @@ mb-post {
   padding: 0 2px;
   width: 100%;
   box-sizing: border-box;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .mb-post-actions md-text-button,
@@ -743,28 +736,28 @@ mb-post {
   line-height: 1;
 }
 
-/* Repost menu items */
 md-menu-item md-icon[slot="start"] {
   font-size: 20px;
 }
 
-/* Container query: narrow width adjustments */
 @container (max-width: 400px) {
   .mb-post-actions {
     gap: 0;
   }
 
   .mb-post-actions md-text-button {
-    padding-inline: 0;
+    padding-inline: 2px;
+    --md-text-button-leading-space: 4px;
+    --md-text-button-trailing-space: 4px;
   }
 
   .mb-post-actions md-icon-button {
-    --md-icon-button-container-width: 36px;
-    --md-icon-button-container-height: 36px;
+    --md-icon-button-container-width: 34px;
+    --md-icon-button-container-height: 34px;
   }
-  
+
   .mb-post-action-count {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -783,7 +776,7 @@ md-menu-item md-icon[slot="start"] {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 0.75rem;
   color: var(--md-sys-color-on-surface-variant);
   min-width: 0;
@@ -793,31 +786,22 @@ md-menu-item md-icon[slot="start"] {
   font-size: 16px;
 }
 
-/* Container query responsive behavior for mb-post */
 @container (max-width: 480px) {
   .mb-post-article {
     gap: 8px;
   }
-  
   .mb-post-avatar-column {
     flex: 0 0 36px;
   }
-  
   .mb-post-avatar {
     width: 36px;
     height: 36px;
   }
-  
-  .mb-post-action-btn {
-    padding: 6px 8px;
-  }
-  
   .mb-post-action-count {
     min-width: 16px;
     height: 16px;
     font-size: 0.65rem;
   }
-  
   .mb-post-image {
     width: 100px;
     height: 100px;
@@ -828,43 +812,23 @@ md-menu-item md-icon[slot="start"] {
   .mb-post {
     padding: 10px 12px;
   }
-  
   .mb-post-article {
-    gap: 6px;
+    gap: 8px;
   }
-  
   .mb-post-avatar-column {
-    flex: 0 0 28px;
+    flex: 0 0 34px;
   }
-  
   .mb-post-avatar {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
   }
-  
   .mb-post-image {
     width: 72px;
     height: 72px;
   }
 }
 
-/* Media queries as fallback for browsers without container query support */
-@media (max-width: 599px) {
-  .mb-post-image {
-    max-width: calc((100% - 8px) / 2);
-    height: auto;
-    aspect-ratio: 1;
-  }
-}
-
-@media (max-width: 400px) {
-  .mb-post-image {
-    max-width: calc((100% - 16px) / 3);
-  }
-}
-
-
-/* mb-notification: notification metadata with post rendering delegated to mb-post */
+/* mb-notification */
 mb-notification {
   display: block;
   min-width: 0;
@@ -937,12 +901,8 @@ mb-notification > .mb-notification-item > mb-post {
   border-radius: 0;
   background: transparent;
 }
-@media (max-width: 599px) {
-  .mb-notification-item { padding: 11px 12px; }
-}
 
-
-/* mb-post component styling: presentation lives in CSS, not renderer JS. */
+/* mb-post base styling */
 mb-post { display:block; padding:12px 16px; border:1px solid var(--md-sys-color-outline-variant); border-radius:12px; margin:8px 0; background:var(--md-sys-color-surface-container-low); min-width:0; max-width:100%; width:100%; box-sizing:border-box; container-type:inline-size; }
 .mb-post-action { display:inline-flex; align-items:center; gap:4px; min-width:0; }
 .mb-post-action-icon-button { --md-icon-button-icon-color:var(--md-sys-color-on-surface-variant); }
@@ -967,9 +927,70 @@ mb-post { display:block; padding:12px 16px; border:1px solid var(--md-sys-color-
 .mb-post-nested { margin:0; border:0; border-radius:0; background:transparent; }
 .mb-post-generic-record-icon { color:var(--md-sys-color-on-surface-variant); }
 .mb-post-record-with-media > div { border-top:1px solid var(--md-sys-color-outline-variant); }
-.mb-post-actions { display:flex; justify-content:space-between; align-items:center; gap:4px; margin-top:8px; padding:0 2px; width:100%; box-sizing:border-box; }
 .mb-post-meta { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:.75rem; color:var(--md-sys-color-on-surface-variant); }
 .mb-post-repost-indicator { display:flex; align-items:center; gap:4px; margin-bottom:8px; font-size:.75rem; color:var(--md-sys-color-on-surface-variant); }
 .mb-post-repost-indicator md-icon { font-size:16px; }
 .mb-post-author-line { display:flex; align-items:baseline; gap:6px; margin-bottom:4px; }
-@container (max-width:360px) { mb-post { padding:10px 12px; } }
+
+/* Portrait / narrow-screen edge-to-edge feed layout (bsky.app-inspired) */
+@media (max-width: 599px) {
+  .component-card {
+    --md-elevated-card-container-shape: 0px;
+    --md-elevated-card-container-elevation: 0;
+    --md-elevated-card-container-color: var(--md-sys-color-surface);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    background: var(--md-sys-color-surface);
+  }
+  .timeline-header,
+  .composer,
+  .timeline-actions,
+  .settings-header,
+  .settings-content,
+  .login-fields {
+    padding-inline: 12px;
+  }
+  .timeline-header,
+  .settings-header {
+    padding-top: 12px;
+  }
+  .login-card [slot="headline"],
+  .login-card [slot="supporting-text"] {
+    padding-inline: 12px;
+  }
+  .login-card {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .timeline-list {
+    gap: 0;
+    margin-top: 8px;
+    padding-top: 0;
+  }
+  .timeline-list > md-divider {
+    display: none;
+  }
+  mb-post {
+    margin: 0;
+    padding: 12px;
+    border: 0;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant, var(--md-sys-color-outline));
+    border-radius: 0;
+    background: var(--md-sys-color-surface);
+  }
+  .mb-post-image {
+    max-width: calc((100% - 8px) / 2);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .mb-notification-item {
+    padding: 11px 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .mb-post-image {
+    max-width: calc((100% - 16px) / 3);
+  }
+}

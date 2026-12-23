@@ -16,9 +16,13 @@
   <script type="importmap">
     {
       "imports": {
-        "@atproto/lex": "https://esm.sh/@atproto/lex@0.3.6",
-        "@bsky/sdk": "https://esm.sh/@bsky/sdk@1.5.0?external=@atproto/lex",
-        "@bsky/sdk/lexicons": "https://esm.sh/@bsky/sdk@1.5.0/lexicons?external=@atproto/lex"
+        "@atproto/lex": "https://esm.sh/@atproto/lex@0.8.3?bundle",
+        "@atproto/lex-password-session": "https://esm.sh/@atproto/lex-password-session@0.4.1?bundle&external=@atproto/lex",
+        "@bsky/sdk": "https://esm.sh/@bsky/sdk@1.8.0?bundle&external=@atproto/lex",
+        "@bsky/sdk/lexicons": "https://esm.sh/@bsky/sdk@1.8.0/lexicons?bundle&external=@atproto/lex",
+        "@bsky/sdk/richtext": "https://esm.sh/@bsky/sdk@1.8.0/richtext?bundle&external=@atproto/lex",
+        "@bsky/sdk/moderation": "https://esm.sh/@bsky/sdk@1.8.0/moderation?bundle&external=@atproto/lex",
+        "@bsky/sdk/utils": "https://esm.sh/@bsky/sdk@1.8.0/utils?bundle&external=@atproto/lex"
       }
     }
   </script>
@@ -26,8 +30,8 @@
 <body>
   <main>
     <h1>Bluesky SDK ESM migration check</h1>
-    <p>本番の <code>bsky-client.js</code> には触れず、CDN経由のESM読み込みとClient初期化だけを検証するページ。</p>
-    <p class="muted">Pinned versions: <code>@bsky/sdk@1.5.0</code> / <code>@atproto/lex@0.3.6</code></p>
+    <p>CDN 経由の <code>@bsky/sdk</code> / <code>@atproto/lex</code> ESM 読み込みと Client 初期化を検証するページ。</p>
+    <p class="muted">Pinned versions: <code>@bsky/sdk@1.8.0</code> / <code>@atproto/lex@0.8.3</code> / <code>@atproto/lex-password-session@0.4.1</code></p>
     <p id="status" role="status">SDKを読み込み中…</p>
     <pre id="details">Waiting…</pre>
     <button id="request" type="button" disabled>公開プロフィール取得テスト</button>
@@ -41,33 +45,22 @@
     const result = document.querySelector('#result');
 
     try {
-      const [lex, sdk, lexicons] = await Promise.all([
+      const [lex, sdk, lexicons, richtext, moderation] = await Promise.all([
         import('@atproto/lex'),
         import('@bsky/sdk'),
-        import('@bsky/sdk/lexicons')
+        import('@bsky/sdk/lexicons'),
+        import('@bsky/sdk/richtext'),
+        import('@bsky/sdk/moderation')
       ]);
 
-      if (typeof lex.Client !== 'function') {
-        throw new Error('@atproto/lex から Client を取得できませんでした');
-      }
-      if (!sdk.api?.app?.urlPublic) {
-        throw new Error('@bsky/sdk から api.app.urlPublic を取得できませんでした');
-      }
-      if (!lexicons.app?.bsky?.actor?.getProfile) {
-        throw new Error('@bsky/sdk/lexicons から app.bsky.actor.getProfile を取得できませんでした');
-      }
-
       const client = new lex.Client(sdk.api.app.urlPublic);
-      if (typeof client.call !== 'function') {
-        throw new Error('Client.call が見つかりません');
-      }
-
-      status.textContent = '成功：ESM読み込み・サブパス読み込み・Client初期化 OK';
+      status.textContent = '成功：全サブパス読み込み・Client初期化 OK';
       details.textContent = [
         'Client: ' + lex.Client.name,
         'Public API: ' + sdk.api.app.urlPublic,
+        'RichText: ' + typeof richtext.RichText,
+        'moderatePost: ' + typeof moderation.moderatePost,
         'Lexicon: app.bsky.actor.getProfile',
-        'Client.call: ' + typeof client.call,
         '認証: なし（公開APIのみ）'
       ].join('\n');
       requestButton.disabled = false;

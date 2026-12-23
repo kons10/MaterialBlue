@@ -1,20 +1,15 @@
 /**
  * mb-post - MaterialBlue Post Web Component
- * 
- * A self-contained post renderer that accepts a Bluesky PostView object
- * and renders it with full Material Design 3 styling.
- * 
- * Usage:
- *   const postEl = document.createElement('mb-post');
- *   postEl.post = postView;
- *   container.appendChild(postEl);
- * 
- * Note: Uses Light DOM (not Shadow DOM) for compatibility with userscripts,
- * Stylus, browser extensions, and theme customization.
+ *
+ * Self-contained Light DOM renderer powered by @bsky/sdk/richtext
+ * while preserving the full Material Design 3 class contract.
  */
 
-// Standalone renderer: all application services are injected by the host.
-const fallbackT = (key, params = {}) => String(key).replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m);
+import { RichText } from '@bsky/sdk/richtext';
+
+const fallbackT = (key, params = {}) =>
+  String(key).replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m);
+
 const fallbackRelativeTime = (value, t = fallbackT) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
@@ -26,9 +21,10 @@ const fallbackRelativeTime = (value, t = fallbackT) => {
   if (hours < 24) return t('datetime.hoursAgo', { count: hours });
   return t('datetime.daysAgo', { count: Math.floor(hours / 24) });
 };
-const fallbackCompactNumber = value => new Intl.NumberFormat(undefined, { notation: 'compact' }).format(value);
 
-// Material Symbols used by this component
+const fallbackCompactNumber = (value) =>
+  new Intl.NumberFormat(undefined, { notation: 'compact' }).format(value);
+
 const ICONS = {
   account: 'account_circle',
   reply: 'reply',
@@ -48,22 +44,13 @@ const ICONS = {
   external: 'open_in_new',
   warning: 'warning',
   analytics: 'analytics',
-  share: 'share',
-  bookmark: 'bookmark',
-  bookmarkFilled: 'bookmark',
 };
 
-/**
- * Format count for display (uses formatCompactNumber from i18n)
- */
 function formatCount(count, formatter = fallbackCompactNumber) {
   if (count === null || count === undefined || count <= 0) return '';
   return formatter(count);
 }
 
-/**
- * Create an avatar element for an author
- */
 function createAvatar(author) {
   const avatar = document.createElement('img');
   avatar.className = 'mb-post-avatar';
@@ -76,10 +63,7 @@ function createAvatar(author) {
   return avatar;
 }
 
-/**
- * Create author line with display name and handle
- */
-function createAuthorLine(author, isRepost = false, t = fallbackT) {
+function createAuthorLine(author, _isRepost = false, t = fallbackT) {
   const authorLine = document.createElement('div');
   authorLine.className = 'mb-post-author-line';
 
@@ -95,19 +79,9 @@ function createAuthorLine(author, isRepost = false, t = fallbackT) {
     authorLine.appendChild(handle);
   }
 
-  // Verified badge
-  if (author?.did && author.did.startsWith('did:plc:')) {
-    // Could add verification check here if needed
-  }
-
   return authorLine;
 }
 
-/**
- * Create action button using @material/web components
- * Returns { btn, container, update }; labeled actions use md-text-button,
- * while bookmark/share use md-icon-button.
- */
 function createActionButton(iconKey, labelKey, count, options = {}) {
   const iconOnly = Boolean(options.iconOnly);
   const toggle = Boolean(options.toggle);
@@ -124,16 +98,15 @@ function createActionButton(iconKey, labelKey, count, options = {}) {
   icon.textContent = ICONS[iconKey];
   btn.appendChild(icon);
 
-  let selectedIcon = null;
   if (toggle) {
     btn.setAttribute('aria-pressed', String(selected));
     if (iconOnly) {
       btn.toggle = true;
       btn.selected = selected;
-      selectedIcon = document.createElement('md-icon');
+      const selectedIcon = document.createElement('md-icon');
       selectedIcon.slot = 'selected';
       selectedIcon.className = 'is-filled';
-      selectedIcon.textContent = ICONS[iconKey + 'Filled'];
+      selectedIcon.textContent = ICONS[`${iconKey}Filled`];
       btn.appendChild(selectedIcon);
     }
   }
@@ -145,7 +118,6 @@ function createActionButton(iconKey, labelKey, count, options = {}) {
 
   const container = document.createElement('span');
   container.className = 'mb-post-action';
-  
   container.appendChild(btn);
 
   let textNode = null;
@@ -161,14 +133,13 @@ function createActionButton(iconKey, labelKey, count, options = {}) {
       if (iconOnly) {
         btn.selected = isSelected;
       } else {
-        icon.textContent = isSelected ? ICONS[iconKey + 'Filled'] : ICONS[iconKey];
+        icon.textContent = isSelected ? ICONS[`${iconKey}Filled`] : ICONS[iconKey];
         icon.classList.toggle('is-filled', isSelected);
       }
     }
     const countText = formatCount(newCount, options.formatCompactNumber);
     if (iconOnly) {
-      const accessibleLabel = countText ? label + ', ' + countText : label;
-      btn.setAttribute('aria-label', accessibleLabel);
+      btn.setAttribute('aria-label', countText ? `${label}, ${countText}` : label);
     } else if (textNode) {
       textNode.textContent = countText || label;
     }
@@ -178,9 +149,6 @@ function createActionButton(iconKey, labelKey, count, options = {}) {
   return { btn, container, update };
 }
 
-/**
- * Create reply thread context (parent/root posts)
- */
 function createReplyThread(reply, t = fallbackT) {
   if (!reply) return null;
 
@@ -193,36 +161,28 @@ function createReplyThread(reply, t = fallbackT) {
   if (parent?.uri) {
     posts.push({ ...parent, _isParent: true });
   }
-
   if (posts.length === 0) return null;
 
   const threadContainer = document.createElement('div');
   threadContainer.className = 'mb-post-reply-thread';
 
-  posts.forEach((replyPost, index) => {
+  posts.forEach((replyPost) => {
     const card = document.createElement('div');
     card.className = 'mb-post-reply-card';
-    card.className = 'mb-post-reply-card';
 
-    const author = createAuthorLine(replyPost.author, false);
+    const author = createAuthorLine(replyPost.author, false, t);
     author.classList.add('mb-post-reply-author');
-    if (replyPost._isRoot) {
+
+    if (replyPost._isRoot || replyPost._isParent) {
       const badge = document.createElement('span');
       badge.className = 'mb-post-reply-badge md-typescale-label-small';
-      badge.textContent = t('post.replyRoot');
-      badge.dataset.kind = 'root';
-      author.appendChild(badge);
-    } else if (replyPost._isParent) {
-      const badge = document.createElement('span');
-      badge.className = 'mb-post-reply-badge md-typescale-label-small';
-      badge.textContent = t('post.replyParent');
-      badge.dataset.kind = 'parent';
+      badge.textContent = t(replyPost._isRoot ? 'post.replyRoot' : 'post.replyParent');
+      badge.dataset.kind = replyPost._isRoot ? 'root' : 'parent';
       author.appendChild(badge);
     }
 
     const text = document.createElement('div');
     text.className = 'mb-post-reply-text md-typescale-body-small';
-    
     text.textContent = replyPost.record?.text || '';
 
     card.appendChild(author);
@@ -233,34 +193,80 @@ function createReplyThread(reply, t = fallbackT) {
   return threadContainer;
 }
 
-/**
- * Create post text content with facets (links, mentions, tags)
- */
-function createPostText(record) {
+function createFacetLink(text, url, host) {
+  const link = document.createElement('a');
+  link.className = 'mb-post-facet-link';
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = text;
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    host.dispatchEvent(new CustomEvent('mb-post-open-url', {
+      bubbles: true,
+      composed: true,
+      detail: { url },
+    }));
+  });
+  return link;
+}
+
+function createPostText(record, host) {
   if (!record?.text) return null;
 
   const textContainer = document.createElement('div');
   textContainer.className = 'mb-post-text md-typescale-body-large';
-  
-  textContainer.textContent = record.text;
 
-  // TODO: Implement facet rendering (links, mentions, hashtags)
-  // This would require parsing record.facets and creating appropriate links
+  try {
+    const rt = new RichText({ text: record.text, facets: record.facets });
+    for (const segment of rt.segments()) {
+      if (segment.isLink() && segment.link?.uri) {
+        textContainer.appendChild(createFacetLink(segment.text, segment.link.uri, host));
+      } else if (segment.isMention() && segment.mention?.did) {
+        textContainer.appendChild(
+          createFacetLink(segment.text, `https://bsky.app/profile/${segment.mention.did}`, host),
+        );
+      } else if (segment.isTag() && segment.tag?.tag) {
+        textContainer.appendChild(
+          createFacetLink(segment.text, `https://bsky.app/hashtag/${encodeURIComponent(segment.tag.tag)}`, host),
+        );
+      } else {
+        textContainer.appendChild(document.createTextNode(segment.text));
+      }
+    }
+  } catch {
+    textContainer.textContent = record.text;
+  }
 
   return textContainer;
 }
 
-/**
- * Create embed content (images, video, external, record, recordWithMedia)
- */
+function buildNestedPost(recordEmbed, context, t) {
+  const miniPost = document.createElement('mb-post');
+  miniPost.classList.add('mb-post-nested');
+  miniPost.translator = t;
+  miniPost.formatters = context.formatters || {};
+  miniPost.post = {
+    uri: recordEmbed.uri || '',
+    cid: recordEmbed.cid || '',
+    author: recordEmbed.author,
+    record: recordEmbed.value || {},
+    embed: recordEmbed.embeds?.[0] || recordEmbed.embed,
+    indexedAt: recordEmbed.indexedAt || recordEmbed.value?.createdAt,
+  };
+  return miniPost;
+}
+
 function createEmbed(embed, record, context = {}) {
   const t = context.translator || fallbackT;
   if (!embed) return null;
 
   const embedContainer = document.createElement('div');
   embedContainer.className = 'mb-post-embed';
+  const type = embed.$type?.replace(/#view$/, '');
 
-  switch (embed.$type?.replace(/#view$/, '')) {
+  switch (type) {
     case 'app.bsky.embed.images': {
       const images = embed.images || record?.embed?.images || [];
       if (images.length > 0) {
@@ -268,16 +274,19 @@ function createEmbed(embed, record, context = {}) {
         imageContainer.className = 'mb-post-images';
 
         images.forEach((img) => {
+          const url = img.fullsize || img.thumbnail;
           const imgElement = document.createElement('img');
           imgElement.className = 'mb-post-image';
-          imgElement.src = img.fullsize || img.thumbnail;
+          imgElement.src = url;
           imgElement.alt = img.alt || '';
           imgElement.loading = 'lazy';
-
           imgElement.addEventListener('click', () => {
-            embedContainer.dispatchEvent(new CustomEvent('mb-post-open-url', { bubbles: true, composed: true, detail: { url: img.fullsize || img.thumbnail } }));
+            embedContainer.dispatchEvent(new CustomEvent('mb-post-open-url', {
+              bubbles: true,
+              composed: true,
+              detail: { url },
+            }));
           });
-
           imageContainer.appendChild(imgElement);
         });
 
@@ -287,14 +296,15 @@ function createEmbed(embed, record, context = {}) {
     }
 
     case 'app.bsky.embed.video': {
-      // Video embed - placeholder for now
       const videoContainer = document.createElement('div');
       videoContainer.className = 'mb-post-video';
-
-      videoContainer.innerHTML = `
-        <md-icon class="mb-post-video-icon">${ICONS.video}</md-icon>
-        <div class="md-typescale-body-medium mb-post-video-label">${t('post.videoEmbed')}</div>
-      `;
+      const icon = document.createElement('md-icon');
+      icon.className = 'mb-post-video-icon';
+      icon.textContent = ICONS.video;
+      const label = document.createElement('div');
+      label.className = 'md-typescale-body-medium mb-post-video-label';
+      label.textContent = t('post.videoEmbed');
+      videoContainer.append(icon, label);
       embedContainer.appendChild(videoContainer);
       break;
     }
@@ -303,132 +313,87 @@ function createEmbed(embed, record, context = {}) {
       const external = embed.external;
       if (external) {
         const card = document.createElement('div');
-        card.className = 'mb-post-external-card';
+        card.className = 'mb-post-external-card mb-post-external-card-link';
 
         if (external.thumb) {
           const thumb = document.createElement('img');
           thumb.src = external.thumb;
           thumb.alt = '';
           thumb.loading = 'lazy';
-
           card.appendChild(thumb);
         }
 
         const content = document.createElement('div');
-
         if (external.title) {
           const title = document.createElement('div');
           title.className = 'md-typescale-title-medium';
-
           title.textContent = external.title;
           content.appendChild(title);
         }
-
         if (external.description) {
           const desc = document.createElement('div');
           desc.className = 'md-typescale-body-small';
-
           desc.textContent = external.description;
           content.appendChild(desc);
         }
-
         const uri = document.createElement('div');
         uri.className = 'md-typescale-label-small';
-
         uri.textContent = external.uri;
         content.appendChild(uri);
 
         card.appendChild(content);
-        card.classList.add('mb-post-external-card-link');
         card.addEventListener('click', () => {
-          embedContainer.dispatchEvent(new CustomEvent('mb-post-open-url', { bubbles: true, composed: true, detail: { url: external.uri } }));
+          embedContainer.dispatchEvent(new CustomEvent('mb-post-open-url', {
+            bubbles: true,
+            composed: true,
+            detail: { url: external.uri },
+          }));
         });
-
         embedContainer.appendChild(card);
       }
       break;
     }
 
     case 'app.bsky.embed.record': {
-      // Record embed (quote post or shared record)
-      // AT Protocol embed views wrap the quoted record in `record.record`.
       const recordEmbed = embed.record?.record || embed.record;
       if (recordEmbed) {
         const card = document.createElement('div');
         card.className = 'mb-post-record-embed';
-
-        // If it's a post record, render it as a nested post
         if (recordEmbed.$type === 'app.bsky.feed.post' || recordEmbed.author) {
-          // Create a mini post view
-          const miniPost = document.createElement('mb-post');
-          miniPost.classList.add('mb-post-nested');
-          // We need to convert recordEmbed to a PostView-like object
-          const postView = {
-            uri: recordEmbed.uri || '',
-            cid: recordEmbed.cid || '',
-            author: recordEmbed.author,
-            record: recordEmbed.value || {},
-            embed: recordEmbed.embeds?.[0] || recordEmbed.embed,
-            indexedAt: recordEmbed.indexedAt || recordEmbed.value?.createdAt,
-          };
-          miniPost.translator = t;
-          miniPost.formatters = context.formatters || {};
-          miniPost.post = postView;
-          card.appendChild(miniPost);
+          card.appendChild(buildNestedPost(recordEmbed, context, t));
         } else {
-          // Generic record display
           const content = document.createElement('div');
-
-          content.innerHTML = `
-            <md-icon class="mb-post-generic-record-icon">${ICONS.link}</md-icon>
-            <span class="md-typescale-body-small">${t('post.recordEmbed')}</span>
-          `;
+          const icon = document.createElement('md-icon');
+          icon.className = 'mb-post-generic-record-icon';
+          icon.textContent = ICONS.link;
+          const label = document.createElement('span');
+          label.className = 'md-typescale-body-small';
+          label.textContent = t('post.recordEmbed');
+          content.append(icon, label);
           card.appendChild(content);
         }
-
         embedContainer.appendChild(card);
       }
       break;
     }
 
     case 'app.bsky.embed.recordWithMedia': {
-      // Record with media (quote post with image/video)
-      const { media } = embed;
       const recordView = embed.record?.record || embed.record;
       const card = document.createElement('div');
       card.className = 'mb-post-record-with-media';
-
-      // Render the record part
       if (recordView) {
-        const miniPost = document.createElement('mb-post');
-        miniPost.classList.add('mb-post-nested');
-        const postView = {
-          uri: recordView.uri || '',
-          cid: recordView.cid || '',
-          author: recordView.author,
-          record: recordView.value || {},
-          embed: recordView.embeds?.[0] || recordView.embed,
-          indexedAt: recordView.indexedAt || recordView.value?.createdAt,
-        };
-        miniPost.translator = t;
-        miniPost.formatters = context.formatters || {};
-        miniPost.post = postView;
-        card.appendChild(miniPost);
+        card.appendChild(buildNestedPost(recordView, context, t));
       }
-
-      // Render the media part
-      if (media) {
+      if (embed.media) {
         const mediaEmbed = document.createElement('div');
-
         const mediaPost = document.createElement('mb-post');
         mediaPost.classList.add('mb-post-nested');
         mediaPost.translator = t;
         mediaPost.formatters = context.formatters || {};
-        mediaPost.post = { embed: media, record: { text: '' } };
+        mediaPost.post = { embed: embed.media, record: { text: '' } };
         mediaEmbed.appendChild(mediaPost);
         card.appendChild(mediaEmbed);
       }
-
       embedContainer.appendChild(card);
       break;
     }
@@ -437,90 +402,164 @@ function createEmbed(embed, record, context = {}) {
   return embedContainer;
 }
 
-/**
- * Create action buttons row - X (Twitter) style
- * Order: Reply → Repost → Like → Analytics → Bookmark → Share
- * Labeled actions use md-text-button; bookmark/share remain icon-only.
- */
 function createActions(post, actions = {}, t = fallbackT, formatCompactNumber = fallbackCompactNumber, host) {
   const row = document.createElement('div');
   row.className = 'mb-post-actions';
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', t('post.actionsLabel'));
-  const emit = (action, detail = {}) => host.dispatchEvent(new CustomEvent('mb-post-action', {
-    bubbles: true, composed: true, detail: { action, post, ...detail },
-  }));
+
+  const emit = (action, detail = {}) =>
+    host.dispatchEvent(new CustomEvent('mb-post-action', {
+      bubbles: true,
+      composed: true,
+      detail: { action, post, ...detail },
+    }));
+
   const run = async (name, detail = {}) => {
     if (typeof actions[name] !== 'function') return emit(name, detail);
     const result = await actions[name]({ post, ...detail });
     const legacyName = ({ unrepost: 'repost', unlike: 'like', unsave: 'save' })[name] || name;
-    const state = ({ repost: { reposted: true }, unrepost: { reposted: false },
-      like: { liked: true }, unlike: { liked: false },
-      save: { saved: true }, unsave: { saved: false } })[name] || {};
-    host.dispatchEvent(new CustomEvent('mb-post:' + legacyName, {
-      bubbles: true, composed: true, detail: { postUri: post.uri, ...state, ...detail },
+    const state = ({
+      repost: { reposted: true },
+      unrepost: { reposted: false },
+      like: { liked: true },
+      unlike: { liked: false },
+      save: { saved: true },
+      unsave: { saved: false },
+    })[name] || {};
+    host.dispatchEvent(new CustomEvent(`mb-post:${legacyName}`, {
+      bubbles: true,
+      composed: true,
+      detail: { postUri: post.uri, ...state, ...detail },
     }));
     return result;
   };
-  const requestText = async kind => {
+
+  const requestText = async (kind) => {
     if (typeof actions.requestText === 'function') return actions.requestText({ post, kind });
-    emit('request-text', { kind }); return null;
+    emit('request-text', { kind });
+    return null;
   };
-  const make = (icon, key, count, opts = {}) => createActionButton(icon, key, count, {
-    ...opts, t, formatCompactNumber,
-    iconOnly: ['bookmark', 'share'].includes(icon),
-    toggle: ['repost', 'like', 'bookmark'].includes(icon),
-  });
+
+  const make = (icon, key, count, opts = {}) =>
+    createActionButton(icon, key, count, {
+      ...opts,
+      t,
+      formatCompactNumber,
+      iconOnly: ['bookmark', 'share'].includes(icon),
+      toggle: ['repost', 'like', 'bookmark'].includes(icon),
+    });
+
   const viewer = post.viewer || {};
 
   const reply = make('reply', 'post.reply', post.replyCount ?? 0);
   reply.btn.addEventListener('click', async () => {
     const text = await requestText('reply');
-    if (typeof text === 'string' && text.trim()) await run('reply', { text: text.trim(), reply: post.record?.reply });
+    if (typeof text === 'string' && text.trim()) {
+      await run('reply', { text: text.trim(), reply: post.record?.reply });
+    }
   });
   row.append(reply.container);
 
-  let reposted = Boolean(viewer.repost), repostUri = viewer.repost || null, repostCount = post.repostCount ?? 0;
+  let reposted = Boolean(viewer.repost);
+  let repostUri = viewer.repost || null;
+  let repostCount = post.repostCount ?? 0;
   const repost = make('repost', 'post.repost', repostCount, { filled: reposted });
   const menu = document.createElement('md-menu');
-  menu.anchorElement = repost.btn; menu.menuCorner = 'start-start'; menu.anchorCorner = 'end-start'; menu.positioning = 'fixed';
-  const item = (action, glyph, label) => {
-    const el = document.createElement('md-menu-item'); el.dataset.action = action;
-    const icon = document.createElement('md-icon'); icon.slot = 'start'; icon.textContent = glyph;
-    const headline = document.createElement('div'); headline.slot = 'headline'; headline.textContent = label;
-    el.append(icon, headline); menu.append(el); return el;
+  menu.anchorElement = repost.btn;
+  menu.menuCorner = 'start-start';
+  menu.anchorCorner = 'end-start';
+  menu.positioning = 'fixed';
+
+  const makeMenuItem = (action, glyph, label) => {
+    const el = document.createElement('md-menu-item');
+    el.dataset.action = action;
+    const icon = document.createElement('md-icon');
+    icon.slot = 'start';
+    icon.textContent = glyph;
+    const headline = document.createElement('div');
+    headline.slot = 'headline';
+    headline.textContent = label;
+    el.append(icon, headline);
+    menu.append(el);
+    return el;
   };
-  const repostItem = item('repost', ICONS.repost, t('post.repost'));
-  const quoteItem = item('quote', ICONS.quote, t('post.quote'));
-  repost.btn.addEventListener('click', e => { e.stopPropagation(); menu.open = !menu.open; });
-  menu.addEventListener('close-menu', async e => {
+
+  const repostItem = makeMenuItem('repost', ICONS.repost, t('post.repost'));
+  const quoteItem = makeMenuItem('quote', ICONS.quote, t('post.quote'));
+
+  repost.btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.open = !menu.open;
+  });
+
+  menu.addEventListener('close-menu', async (e) => {
     const action = e.detail?.itemPath?.[0]?.dataset?.action;
     try {
       if (action === 'repost') {
         repostItem.disabled = true;
-        if (reposted) { await run('unrepost', { repostUri }); reposted = false; repostUri = null; repostCount = Math.max(0, repostCount - 1); }
-        else { const result = await run('repost'); reposted = true; repostUri = result?.uri || null; repostCount += 1; }
-        repost.update(reposted, repostCount); menu.open = false;
+        if (reposted) {
+          await run('unrepost', { repostUri });
+          reposted = false;
+          repostUri = null;
+          repostCount = Math.max(0, repostCount - 1);
+        } else {
+          const result = await run('repost');
+          reposted = true;
+          repostUri = result?.uri || null;
+          repostCount += 1;
+        }
+        repost.update(reposted, repostCount);
+        menu.open = false;
       } else if (action === 'quote') {
         const text = await requestText('quote');
-        if (typeof text === 'string' && text.trim()) { quoteItem.disabled = true; await run('quote', { text: text.trim() }); menu.open = false; }
+        if (typeof text === 'string' && text.trim()) {
+          quoteItem.disabled = true;
+          await run('quote', { text: text.trim() });
+          menu.open = false;
+        }
       }
     } catch (error) {
-      host.dispatchEvent(new CustomEvent('mb-post-error', { bubbles: true, composed: true, detail: { action, error, post } }));
-    } finally { repostItem.disabled = false; quoteItem.disabled = false; }
+      host.dispatchEvent(new CustomEvent('mb-post-error', {
+        bubbles: true,
+        composed: true,
+        detail: { action, error, post },
+      }));
+    } finally {
+      repostItem.disabled = false;
+      quoteItem.disabled = false;
+    }
   });
   row.append(menu, repost.container);
 
-  let liked = Boolean(viewer.like), likeUri = viewer.like || null, likeCount = post.likeCount ?? 0;
+  let liked = Boolean(viewer.like);
+  let likeUri = viewer.like || null;
+  let likeCount = post.likeCount ?? 0;
   const like = make('like', 'post.like', likeCount, { filled: liked });
   like.btn.addEventListener('click', async () => {
     like.btn.disabled = true;
     try {
-      if (liked) { await run('unlike', { likeUri }); liked = false; likeUri = null; likeCount = Math.max(0, likeCount - 1); }
-      else { const result = await run('like'); liked = true; likeUri = result?.uri || null; likeCount += 1; }
+      if (liked) {
+        await run('unlike', { likeUri });
+        liked = false;
+        likeUri = null;
+        likeCount = Math.max(0, likeCount - 1);
+      } else {
+        const result = await run('like');
+        liked = true;
+        likeUri = result?.uri || null;
+        likeCount += 1;
+      }
       like.update(liked, likeCount);
-    } catch (error) { host.dispatchEvent(new CustomEvent('mb-post-error', { bubbles: true, composed: true, detail: { action: liked ? 'unlike' : 'like', error, post } })); }
-    finally { like.btn.disabled = false; }
+    } catch (error) {
+      host.dispatchEvent(new CustomEvent('mb-post-error', {
+        bubbles: true,
+        composed: true,
+        detail: { action: liked ? 'unlike' : 'like', error, post },
+      }));
+    } finally {
+      like.btn.disabled = false;
+    }
   });
   row.append(like.container);
 
@@ -532,30 +571,43 @@ function createActions(post, actions = {}, t = fallbackT, formatCompactNumber = 
   const save = make('bookmark', 'post.save', null, { filled: saved });
   save.btn.addEventListener('click', async () => {
     save.btn.disabled = true;
-    try { if (saved) { await run('unsave'); saved = false; } else { await run('save'); saved = true; } save.update(saved); }
-    catch (error) { host.dispatchEvent(new CustomEvent('mb-post-error', { bubbles: true, composed: true, detail: { action: saved ? 'unsave' : 'save', error, post } })); }
-    finally { save.btn.disabled = false; }
+    try {
+      if (saved) {
+        await run('unsave');
+        saved = false;
+      } else {
+        await run('save');
+        saved = true;
+      }
+      save.update(saved);
+    } catch (error) {
+      host.dispatchEvent(new CustomEvent('mb-post-error', {
+        bubbles: true,
+        composed: true,
+        detail: { action: saved ? 'unsave' : 'save', error, post },
+      }));
+    } finally {
+      save.btn.disabled = false;
+    }
   });
   row.append(save.container);
 
   const share = make('share', 'post.share', null);
   share.btn.addEventListener('click', () => {
-    const handle = post.author?.handle, rkey = post.uri?.split('/').pop();
+    const handle = post.author?.handle;
+    const rkey = post.uri?.split('/').pop();
     const url = handle && rkey ? `https://bsky.app/profile/${handle}/post/${rkey}` : '';
     run('share', { url });
   });
   row.append(share.container);
+
   return row;
 }
 
-/**
- * Create post metadata (time, client, etc.)
- */
 function createPostMeta(post, formatRelativeTime = fallbackRelativeTime) {
   const meta = document.createElement('div');
   meta.className = 'mb-post-meta';
 
-  // Use the record timestamp when a nested or partial PostView has no indexedAt.
   const timestamp = post.indexedAt || post.record?.createdAt;
   if (timestamp && !Number.isNaN(Date.parse(timestamp))) {
     const time = document.createElement('time');
@@ -565,20 +617,7 @@ function createPostMeta(post, formatRelativeTime = fallbackRelativeTime) {
     meta.appendChild(time);
   }
 
-  // Client/source (if available)
-  if (post.record?.createdAt && post.record.createdAt !== post.indexedAt) {
-    // Could show edit indicator
-  }
-
   return meta;
-}
-
-/**
- * Add responsive container query styles for the post component
- */
-function addResponsiveStyles() {
-  // Styles are handled via CSS in components-responsive.css
-  // This function is a placeholder for any dynamic responsive logic needed
 }
 
 function createClientAdapter(client) {
@@ -595,9 +634,6 @@ function createClientAdapter(client) {
   };
 }
 
-/**
- * Main mb-post Web Component class
- */
 export class MbPost extends HTMLElement {
   static get observedAttributes() {
     return ['post'];
@@ -615,25 +651,15 @@ export class MbPost extends HTMLElement {
 
   set post(value) {
     this._post = value;
-    if (this._rendered) {
-      this.render();
-    }
+    if (this._rendered) this.render();
   }
-
-  get post() {
-    return this._post;
-  }
+  get post() { return this._post; }
 
   set client(value) {
     this._client = value;
-    if (this._rendered) {
-      this.render();
-    }
+    if (this._rendered) this.render();
   }
-
-  get client() {
-    return this._client;
-  }
+  get client() { return this._client; }
 
   set actions(value) {
     this._actions = value && typeof value === 'object' ? value : null;
@@ -660,7 +686,6 @@ export class MbPost extends HTMLElement {
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (name === 'post' && oldValue !== newValue) {
-      // Attribute-based setting (not recommended for complex objects)
       try {
         this._post = JSON.parse(newValue);
       } catch {
@@ -681,86 +706,67 @@ export class MbPost extends HTMLElement {
     const author = post.author || {};
     const isRepost = (post.reason?.$type || post.reason?.pyType) === 'app.bsky.feed.defs#reasonRepost';
 
-    // Clear and rebuild
     this.innerHTML = '';
     this.className = 'mb-post';
 
-    // Repost indicator
     if (isRepost && post.reason?.by) {
       const repostIndicator = document.createElement('div');
       repostIndicator.className = 'mb-post-repost-indicator';
-
       const icon = document.createElement('md-icon');
       icon.textContent = ICONS.repost;
-
-      repostIndicator.appendChild(icon);
-      
       const label = document.createElement('span');
-      label.textContent = this._translator('post.repostedBy', { name: post.reason.by.displayName || `@${post.reason.by.handle}` });
-      repostIndicator.appendChild(label);
-      
+      label.textContent = this._translator('post.repostedBy', {
+        name: post.reason.by.displayName || `@${post.reason.by.handle}`,
+      });
+      repostIndicator.append(icon, label);
       this.appendChild(repostIndicator);
     }
 
-    // Main post content
     const article = document.createElement('article');
     article.className = 'mb-post-article';
 
-    // Avatar column
     const avatarCol = document.createElement('div');
     avatarCol.className = 'mb-post-avatar-column';
+    avatarCol.appendChild(createAvatar(author));
 
-    const avatar = createAvatar(author);
-
-    avatarCol.appendChild(avatar);
-    article.appendChild(avatarCol);
-
-    // Content column
     const contentCol = document.createElement('div');
     contentCol.className = 'mb-post-content-column';
+    contentCol.appendChild(createAuthorLine(author, false, this._translator));
 
-    // Author line
-    const authorLine = createAuthorLine(author, false, this._translator);
-
-    contentCol.appendChild(authorLine);
-
-    // Reply thread context
     const replyThread = createReplyThread(post.reply, this._translator);
-    if (replyThread) {
-      contentCol.appendChild(replyThread);
-    }
+    if (replyThread) contentCol.appendChild(replyThread);
 
-    // Post text
-    const postText = createPostText(record);
-    if (postText) {
-      contentCol.appendChild(postText);
-    }
+    const postText = createPostText(record, this);
+    if (postText) contentCol.appendChild(postText);
 
-    // Embed
-    const embed = createEmbed(post.embed || record.embed, record, { translator: this._translator, formatters: this._formatters });
-    if (embed) {
-      contentCol.appendChild(embed);
-    }
+    const embed = createEmbed(post.embed || record.embed, record, {
+      translator: this._translator,
+      formatters: this._formatters,
+    });
+    if (embed) contentCol.appendChild(embed);
 
-    // Actions are optional and supplied by the host application.
     if (this._actions || this._client) {
       const handlers = this._actions || createClientAdapter(this._client);
-      contentCol.appendChild(createActions(post, handlers, this._translator, this._formatters.formatCompactNumber || fallbackCompactNumber, this));
+      contentCol.appendChild(createActions(
+        post,
+        handlers,
+        this._translator,
+        this._formatters.formatCompactNumber || fallbackCompactNumber,
+        this,
+      ));
     }
 
-    // Meta (time, etc.)
-    const meta = createPostMeta(post, this._formatters.formatRelativeTime || ((value) => fallbackRelativeTime(value, this._translator)));
+    const meta = createPostMeta(
+      post,
+      this._formatters.formatRelativeTime || ((value) => fallbackRelativeTime(value, this._translator)),
+    );
     contentCol.appendChild(meta);
 
-    article.appendChild(contentCol);
+    article.append(avatarCol, contentCol);
     this.appendChild(article);
-
-    // Set up container query for responsive behavior
-    
   }
 }
 
-// Register the custom element
 if (!customElements.get('mb-post')) {
   customElements.define('mb-post', MbPost);
 }
