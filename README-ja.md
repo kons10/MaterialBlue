@@ -2,27 +2,28 @@
 
 [English](README.md) | [日本語]
 
-# Static Bluesky Client
+# MaterialBlue
 
-[Hugo](https://gohugo.io/) と [Material Web Components](https://github.com/material-components/material-web) で作った静的 Bluesky クライアントだよ。
+[Hugo](https://gohugo.io/) と [Material Web](https://github.com/material-components/material-web) で構築された静的 Bluesky クライアントです。
 
 ## 機能
 
-- **ログイン** — Bluesky のハンドルとアプリパスワードでサインイン
-- **タイムライン** — ホームタイムラインの取得・表示
-- **投稿** — テキスト投稿の作成
-- **画像アップロード** — 1投稿につき最大4枚まで添付可能
-- **セッション保持** — Cookie にログイン状態を保存するのでリロードしても継続ログイン
-- **レスポンシブ UI** — Material Design 3 コンポーネントを使用
+- **ログイン** — ハンドル・アプリパスワード・PDS でサインイン
+- **タイムライン** — ホームタイムラインおよび会話スレッドの表示
+- **投稿** — テキスト投稿と画像添付
+- **通知** — 通知一覧の確認と既読管理
+- **レスポンシブ UI** — Material Design 3 コンポーネントによるデスクトップ・モバイル対応
 
 ## 使用技術
 
 | 役割 | 技術 |
 |---|---|
-| 静的サイトジェネレーター | [Hugo](https://gohugo.io/) v0.140.0 以上 |
-| UI コンポーネント | [Material Web Components](https://github.com/material-components/material-web)（esm.sh 経由） |
-| Bluesky API | [@atproto/api](https://www.npmjs.com/package/@atproto/api) v0.20.5（esm.sh 経由） |
-| フォント | Google Fonts — Roboto, Material Symbols Outlined |
+| 静的サイトジェネレーター | [Hugo](https://gohugo.io/) v0.140.0 以上（extended） |
+| UI コンポーネント | [@material/web](https://github.com/material-components/material-web)（`esm.sh` 経由） |
+| Bluesky / AT Protocol | 公式・関連 SDK（`esm.sh` 経由） |
+| フォント・アイコン | Google Fonts（Roboto / Google Sans, Material Symbols Outlined） |
+
+> 実際の依存パッケージと固定バージョンは `layouts/_default/baseof.html` の `importmap` を参照してください。
 
 ## はじめかた
 
@@ -30,20 +31,15 @@
 
 - Hugo extended v0.140.0 以上
 
-### インストール
+### ローカル開発
 
 ```bash
 git clone https://github.com/kons10/materialblue.git
 cd materialblue
-```
-
-### ローカルで動かす
-
-```bash
 hugo server
 ```
 
-ブラウザで `http://localhost:1313` を開いてね。
+ブラウザで `http://localhost:1313` を開きます。
 
 ### ビルド
 
@@ -51,46 +47,41 @@ hugo server
 hugo
 ```
 
-`public/` ディレクトリに出力されるよ。
+`public/` ディレクトリに静的ファイルが出力されます。
 
 ## デプロイ
 
-GitHub Pages・Cloudflare Pages・Netlify などの静的ホスティングに対応してるよ。
+GitHub Pages・Cloudflare Pages・Netlify などの静的ホスティングに対応しています。
 
-デプロイ前に `hugo.yaml` の `baseURL` を実際の URL に変えてね：
+デプロイ前に `hugo.yaml` の `baseURL` を実際の URL に変更してください。
 
 ```yaml
 baseURL: 'https://hogehoge.jp/'
 ```
 
-このアプリケーションは必ずドメイン直下の `/` ディレクトリに配置してください。そうしないと、正常に動作しない可能性があります。
+このアプリケーションはドメイン直下の `/` に配置する必要があります。
 
 ## 使いかた
 
-1. ブラウザでアプリを開く
-2. Bluesky の **ハンドル**（例：`user.bsky.social`）と **アプリパスワード** を入力
-   - アプリパスワードの発行はこちら：**Bluesky 設定 → プライバシーとセキュリティ → アプリパスワード**
-3. **ログイン** をクリック
-4. タイムラインが自動的に表示される
+1. ブラウザでアプリを開きます
+2. **ハンドル**（例：`user.bsky.social`）・**アプリパスワード**・**PDS** を入力します
+   - アプリパスワードの発行：**Bluesky 設定 → プライバシーとセキュリティ → アプリパスワード**
+3. サインインするとタイムラインが読み込まれます
 
-> **注意：** 入力した認証情報は `bsky.social` 以外には送信されません。セッショントークンはブラウザの Cookie にのみ保存されます。
+> **プライバシー：** 認証情報は指定した PDS 以外には送信されません。セッション状態はブラウザ内にのみ保存されます。
 
-## プロジェクト構成
+## 構成
 
-```
-.
-├── content/
-│   └── _index.md          # トップページのフロントマター
-├── layouts/
-│   ├── _default/
-│   │   └── baseof.html    # 基本 HTML テンプレート（ヘッダー・フッター・MWC 設定）
-│   └── index.html         # トップページテンプレート（ログイン + タイムライン UI）
-├── static/
-│   └── src/
-│       └── bsky-client.js # Bluesky API クライアントラッパー
-└── hugo.yaml              # Hugo の設定ファイル
-```
+- `content/` — ページ定義
+- `layouts/` — テンプレートおよび `importmap`
+- `static/` — スタイル・スクリプト・翻訳リソース
+- `hugo.yaml` — Hugo 設定ファイル
+
+## 関連文書
+
+- 設計方針・規約：[AGENTS.md](AGENTS.md)
+- 仕様書・ロードマップ：`.docs/`
 
 ## ライセンス
 
-[Apache License 2.0](LICENSE) でライセンスされてるよ。
+[Apache License 2.0](LICENSE) のもとで公開されています。
